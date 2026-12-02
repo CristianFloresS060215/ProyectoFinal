@@ -3,6 +3,8 @@ package Modelo;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ModeloMain {
     public int registrarPaciente(String nombre, String apellidos, String genero, LocalDate fnac,
@@ -65,5 +67,50 @@ public class ModeloMain {
             cs.execute();
             return cs.getInt(10);
         }
+    }
+
+    public List<Object[]> listarIngresos(String filtroEstado) throws SQLException {
+        List<Object[]> filas = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+                "SELECT i.ingreso_id, " +
+                        "       TRIM(p.nombre || ' ' || COALESCE(p.apellidos, '')) AS paciente, " +
+                        "       i.nombre_departamento, " +
+                        "       i.condicion, " +
+                        "       CASE WHEN i.ambulatorio THEN 'Sí' ELSE 'No' END AS amb, " +
+                        "       i.estado_ingreso, " +
+                        "       i.estado_cuenta, " +
+                        "       COALESCE(c.total, 0) AS total " +
+                        "FROM ingresos i " +
+                        "JOIN pacientes p ON p.paciente_id = i.paciente_id " +
+                        "LEFT JOIN vw_cuentas c ON c.ingreso_id = i.ingreso_id ");
+
+        boolean tieneFiltro = filtroEstado != null && !"Todos".equals(filtroEstado);
+        if (tieneFiltro) {
+            sql.append("WHERE i.estado_ingreso = ? ");
+        }
+        sql.append("ORDER BY i.ingreso_id DESC");
+
+        try (Connection conn = ConexionDB.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            if (tieneFiltro) {
+                ps.setString(1, filtroEstado);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    BigDecimal total = rs.getBigDecimal(8);
+                    filas.add(new Object[]{
+                            rs.getInt(1),
+                            rs.getString(2),
+                            rs.getString(3),
+                            rs.getString(4),
+                            rs.getString(5),
+                            rs.getString(6),
+                            rs.getString(7),
+                            String.format("$%,.2f", total != null ? total.doubleValue() : 0.0)
+                    });
+                }
+            }
+        }
+        return filas;
     }
 }
