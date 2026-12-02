@@ -148,4 +148,74 @@ public class ModeloMain {
             }
         }
     }
+
+    public void agregarCargo(int ingresoId, int conceptoId, BigDecimal cantidad) throws SQLException {
+        String callSql = "CALL sp_agregar_cargo(?, ?, ?)";
+
+        try (Connection conn = ConexionDB.getConnection();
+             CallableStatement cs = conn.prepareCall(callSql)) {
+
+            cs.setInt(1, ingresoId);
+            cs.setInt(2, conceptoId);
+            cs.setBigDecimal(3, cantidad);
+            cs.execute();
+        }
+    }
+
+    public List<Object[]> listarCargosPorIngreso(int ingresoId) throws SQLException {
+        List<Object[]> filas = new ArrayList<>();
+        String sql = "SELECT cargo_id, concepto, cantidad, unidad_medida, precio_unitario, total_articulo " +
+                "FROM vw_cargos_detalle WHERE ingreso_id = ? ORDER BY cargo_id";
+        try (Connection conn = ConexionDB.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, ingresoId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    filas.add(new Object[]{
+                            rs.getInt(1),
+                            rs.getString(2),
+                            rs.getBigDecimal(3),
+                            rs.getString(4),
+                            String.format("$%,.2f", rs.getBigDecimal(5).doubleValue()),
+                            String.format("$%,.2f", rs.getBigDecimal(6).doubleValue())
+                    });
+                }
+            }
+        }
+        return filas;
+    }
+
+    public void actualizarCargo(int cargoId, int conceptoId, BigDecimal cantidad) throws SQLException {
+        String sql = "UPDATE cargos SET concepto_id = ?, cantidad = ? WHERE cargo_id = ?";
+        try (Connection conn = ConexionDB.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, conceptoId);
+            ps.setBigDecimal(2, cantidad);
+            ps.setInt(3, cargoId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void eliminarCargo(int cargoId) throws SQLException {
+        String sql = "DELETE FROM cargos WHERE cargo_id = ?";
+        try (Connection conn = ConexionDB.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, cargoId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void marcarCuentaPagada(int ingresoId) throws SQLException {
+        String sql =
+                "UPDATE ingresos " +
+                        "SET estado_cuenta = 'Pagada', " +
+                        "    fecha_emision = COALESCE(fecha_emision, NOW()), " +
+                        "    fecha_pago = NOW() " +
+                        "WHERE ingreso_id = ?";
+        try (Connection conn = ConexionDB.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, ingresoId);
+            ps.executeUpdate();
+        }
+    }
 }
