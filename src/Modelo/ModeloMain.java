@@ -3,6 +3,7 @@ package Modelo;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -112,5 +113,39 @@ public class ModeloMain {
             }
         }
         return filas;
+    }
+
+    public void darDeAlta(int ingresoId) throws SQLException {
+        Timestamp ahora = Timestamp.valueOf(LocalDateTime.now());
+        String updIngreso =
+                "UPDATE ingresos " +
+                        "SET estado_ingreso = 'Finalizado', fecha_alta = COALESCE(fecha_alta, ?) " +
+                        "WHERE ingreso_id = ?";
+        String updOcupaciones =
+                "UPDATE ocupaciones " +
+                        "SET fecha_salida = COALESCE(fecha_salida, ?) " +
+                        "WHERE ingreso_id = ? AND fecha_salida IS NULL";
+
+        try (Connection conn = ConexionDB.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps1 = conn.prepareStatement(updIngreso)) {
+                    ps1.setTimestamp(1, ahora);
+                    ps1.setInt(2, ingresoId);
+                    ps1.executeUpdate();
+                }
+                try (PreparedStatement ps2 = conn.prepareStatement(updOcupaciones)) {
+                    ps2.setTimestamp(1, ahora);
+                    ps2.setInt(2, ingresoId);
+                    ps2.executeUpdate();
+                }
+                conn.commit();
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        }
     }
 }
