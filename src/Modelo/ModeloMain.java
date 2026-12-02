@@ -5,7 +5,9 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ModeloMain {
     public int registrarPaciente(String nombre, String apellidos, String genero, LocalDate fnac,
@@ -217,5 +219,73 @@ public class ModeloMain {
             ps.setInt(1, ingresoId);
             ps.executeUpdate();
         }
+    }
+
+    public Map<String, Integer> obtenerPacientes() throws SQLException {
+        Map<String, Integer> mapa = new LinkedHashMap<>();
+        String sql = "SELECT paciente_id, nombre, COALESCE(apellidos, ''), COALESCE(nss, 'Sin NSS') " +
+                "FROM pacientes ORDER BY paciente_id DESC";
+        try (Connection conn = ConexionDB.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                int id = rs.getInt(1);
+                String label = (id + " — " + rs.getString(2) + " " + rs.getString(3)).trim()
+                        + " [" + rs.getString(4) + "]";
+                mapa.put(label, id);
+            }
+        }
+        return mapa;
+    }
+
+    public Map<String, Integer> obtenerEmpleados() throws SQLException {
+        Map<String, Integer> mapa = new LinkedHashMap<>();
+        String sql = "SELECT empleado_id, nombre, apellidos, nombre_departamento, titulo_trabajo " +
+                "FROM empleados ORDER BY empleado_id";
+        try (Connection conn = ConexionDB.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                int id = rs.getInt(1);
+                String label = id + " — " + rs.getString(2) + " " + rs.getString(3)
+                        + " (" + rs.getString(4) + " / " + rs.getString(5) + ")";
+                mapa.put(label, id);
+            }
+        }
+        return mapa;
+    }
+
+    public List<String> obtenerHabitaciones() throws SQLException {
+        List<String> lista = new ArrayList<>();
+        String sql = "SELECT num_habitacion, capacidad, estado_habitacion " +
+                "FROM habitaciones ORDER BY num_habitacion";
+        try (Connection conn = ConexionDB.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                lista.add(rs.getString(1) + " (Cap: " + rs.getInt(2) + ", " + rs.getString(3) + ")");
+            }
+        }
+        return lista;
+    }
+
+    // Catálogo de conceptos: etiqueta visible -> concepto_id
+    public Map<String, Integer> obtenerConceptos() throws SQLException {
+        Map<String, Integer> mapa = new LinkedHashMap<>();
+        String sql = "SELECT concepto_id, concepto, unidad_medida, precio_unitario " +
+                "FROM conceptos ORDER BY concepto_id";
+        try (Connection conn = ConexionDB.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                int id = rs.getInt(1);
+                String concepto = rs.getString(2);
+                String unidad = rs.getString(3);
+                BigDecimal precio = rs.getBigDecimal(4);
+                String label = concepto + " [" + unidad + " — $" + precio + "]";
+                mapa.put(label, id);
+            }
+        }
+        return mapa;
     }
 }
