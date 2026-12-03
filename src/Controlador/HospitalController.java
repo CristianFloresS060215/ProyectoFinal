@@ -22,6 +22,9 @@ public class HospitalController {
     public HospitalController(VistaMain vista, ModeloMain dao) {
         this.vista = vista;
         this.dao = dao;
+        registrarEventos();
+        cargarCatalogos();
+        cargarTablaIngresos();
     }
 
     private void registrarEventos() {
