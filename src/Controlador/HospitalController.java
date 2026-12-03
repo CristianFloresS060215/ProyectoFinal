@@ -4,12 +4,18 @@ import Modelo.ModeloMain;
 import Vista.VistaMain;
 
 import javax.swing.*;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
 public class HospitalController {
     private final VistaMain vista;
     private final ModeloMain dao;
+
+    private Map<String, Integer> pacientesMap = new HashMap<>();
+    private Map<String, Integer> empleadosMap = new HashMap<>();
 
     public HospitalController(VistaMain vista, ModeloMain dao) {
         this.vista = vista;
@@ -90,6 +96,100 @@ public class HospitalController {
         } catch (SQLException ex) {
             vista.mostrarMensaje("No se pudo guardar el paciente:\n" + ex.getMessage(),
                     "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void guardarIngreso() {
+        String pacSel = (String) vista.getCbPaciente().getSelectedItem();
+        String empSel = (String) vista.getCbEmpleado().getSelectedItem();
+        String condicion = vista.getTxtCondicion().getText().trim();
+        String descripcion = vista.getTxtDescripcion().getText().trim();
+        boolean ambulatorio = vista.getChkAmbulatorio().isSelected();
+        String estadoCuenta = (String) vista.getCbEstadoCuenta().getSelectedItem();
+        String habSel = (String) vista.getCbHabitacion().getSelectedItem();
+
+        if (pacSel == null || !pacientesMap.containsKey(pacSel)) {
+            vista.mostrarMensaje("Selecciona un paciente válido.", "Falta dato", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (condicion.isEmpty() || condicion.length() > 100) {
+            vista.mostrarMensaje("La condición médica es obligatoria (máx. 100 caracteres).", "Dato inválido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (descripcion.isEmpty() || descripcion.length() > 100) {
+            vista.mostrarMensaje("La descripción es obligatoria (máx. 100 caracteres).", "Dato inválido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        BigDecimal peso;
+        BigDecimal altura;
+        try {
+            peso = parseOptionalDecimal(vista.getTxtPeso().getText(), "Peso", 0.0, 500.0);
+            altura = parseOptionalDecimal(vista.getTxtAltura().getText(), "Altura", 0.0, 2.80);
+        } catch (IllegalArgumentException ex) {
+            vista.mostrarMensaje(ex.getMessage(), "Dato inválido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int pacienteId = pacientesMap.get(pacSel);
+        Integer empleadoId = empleadosMap.get(empSel);
+        String numHabitacion = null;
+        if (!ambulatorio && habSel != null && !habSel.startsWith("(No asignar")) {
+            numHabitacion = habSel.split(" ")[0].trim();
+        }
+
+        try {
+            int nuevoIngresoId = dao.registrarIngreso(
+                    pacienteId, empleadoId, condicion, ambulatorio,
+                    peso, altura, descripcion, estadoCuenta, numHabitacion);
+
+            vista.mostrarMensaje("Se creó el ingreso #" + nuevoIngresoId
+                            + (numHabitacion != null ? " y se asignó la habitación " + numHabitacion + "." : "."),
+                    "Ingreso registrado", JOptionPane.INFORMATION_MESSAGE);
+            limpiarFormularioIngreso();
+            //cargarTablaIngresos();
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudo guardar el ingreso:\n" + ex.getMessage(),
+                    "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void limpiarFormularioIngreso() {
+        vista.getTxtCondicion().setText("");
+        vista.getChkAmbulatorio().setSelected(false);
+        actualizarEstadoComboHabitacion();
+        vista.getTxtPeso().setText("");
+        vista.getTxtAltura().setText("");
+        vista.getCbEstadoCuenta().setSelectedItem("Sin cuenta");
+        if (vista.getCbHabitacion().getItemCount() > 0) {
+            vista.getCbHabitacion().setSelectedIndex(0);
+        }
+        vista.getTxtDescripcion().setText("");
+    }
+
+    private BigDecimal parseOptionalDecimal(String raw, String campo, double minExclusive, double maxInclusive) {
+        String s = raw == null ? "" : raw.trim().replace(',', '.');
+        if (s.isEmpty()) return null;
+        try {
+            BigDecimal val = new BigDecimal(s);
+            if (val.doubleValue() <= minExclusive || val.doubleValue() > maxInclusive) {
+                throw new NumberFormatException();
+            }
+            return val;
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(
+                    campo + " debe ser un número mayor a " + minExclusive + " y hasta " + maxInclusive + ".");
+        }
+    }
+
+    private void actualizarEstadoComboHabitacion() {
+        if (vista.getChkAmbulatorio().isSelected()) {
+            if (vista.getCbHabitacion().getItemCount() > 0) {
+                vista.getCbHabitacion().setSelectedIndex(0);
+            }
+            vista.getCbHabitacion().setEnabled(false);
+        } else {
+            vista.getCbHabitacion().setEnabled(true);
         }
     }
 }
