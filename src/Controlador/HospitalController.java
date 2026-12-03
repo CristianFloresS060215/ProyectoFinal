@@ -295,4 +295,43 @@ public class HospitalController {
                     "Error al consultar", JOptionPane.ERROR_MESSAGE);
         }
     }
+
+    private void actualizarCargo() {
+        Integer cargoId = getSelectedCargoId();
+        if (cargoId == null) return;
+
+        String conceptoSel = (String) vista.getCbConcepto().getSelectedItem();
+        if (conceptoSel == null || !conceptosMap.containsKey(conceptoSel)) {
+            vista.mostrarMensaje("Selecciona un concepto válido.", "Dato inválido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        BigDecimal cantidad = leerCantidadValida();
+        if (cantidad == null) return;
+
+        int conceptoId = conceptosMap.get(conceptoSel);
+
+        try {
+            dao.actualizarCargo(cargoId, conceptoId, cantidad);
+            int filaIngreso = vista.getTablaIngresos().getSelectedRow();
+            cargarTablaIngresos();
+            if (filaIngreso >= 0 && filaIngreso < vista.getTablaIngresos().getRowCount()) {
+                vista.getTablaIngresos().setRowSelectionInterval(filaIngreso, filaIngreso);
+            }
+            vista.mostrarMensaje("Cargo #" + cargoId + " actualizado.",
+                    "Cargo actualizado", JOptionPane.INFORMATION_MESSAGE);
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudo actualizar el cargo:\n" + ex.getMessage(),
+                    "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private Integer getSelectedCargoId() {
+        int row = vista.getTablaCargos().getSelectedRow();
+        if (row < 0) {
+            vista.mostrarMensaje("Selecciona un cargo de la tabla de cargos.", "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        return Integer.parseInt(vista.getModeloCargos().getValueAt(row, 0).toString());
+    }
 }
