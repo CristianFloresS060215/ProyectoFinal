@@ -232,4 +232,35 @@ public class HospitalController {
         }
         return Integer.parseInt(vista.getModeloIngresos().getValueAt(row, 0).toString());
     }
+
+    private void agregarCargo() {
+        Integer ingresoId = getSelectedIngresoId();
+        if (ingresoId == null) return;
+
+        String conceptoSel = (String) vista.getCbConcepto().getSelectedItem();
+        if (conceptoSel == null || !conceptosMap.containsKey(conceptoSel)) {
+            vista.mostrarMensaje("Selecciona un concepto válido.", "Dato inválido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        BigDecimal cantidad = leerCantidadValida();
+        if (cantidad == null) return;
+
+        int conceptoId = conceptosMap.get(conceptoSel);
+
+        try {
+            dao.agregarCargo(ingresoId, conceptoId, cantidad);
+            vista.getTxtCantidad().setText("1");
+            int filaIngreso = vista.getTablaIngresos().getSelectedRow();
+            cargarTablaIngresos();
+            if (filaIngreso >= 0 && filaIngreso < vista.getTablaIngresos().getRowCount()) {
+                vista.getTablaIngresos().setRowSelectionInterval(filaIngreso, filaIngreso);
+            }
+            vista.mostrarMensaje("Cargo registrado en el ingreso #" + ingresoId + ".",
+                    "Cargo agregado", JOptionPane.INFORMATION_MESSAGE);
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudo agregar el cargo:\n" + ex.getMessage(),
+                    "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
+        }
+    }
 }
