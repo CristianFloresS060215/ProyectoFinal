@@ -24,6 +24,40 @@ public class HospitalController {
         this.dao = dao;
     }
 
+    private void registrarEventos() {
+        vista.getBtnRefrescarTodo().addActionListener(e -> {
+            cargarCatalogos();
+            cargarTablaIngresos();
+        });
+
+        // Pestaña 1
+        vista.getChkAmbulatorio().addActionListener(e -> actualizarEstadoComboHabitacion());
+        vista.getBtnLimpiarIngreso().addActionListener(e -> limpiarFormularioIngreso());
+        vista.getBtnGuardarIngreso().addActionListener(e -> guardarIngreso());
+
+        // Pestaña 2
+        vista.getCbFiltroEstado().addActionListener(e -> cargarTablaIngresos());
+        vista.getBtnRefrescarTabla().addActionListener(e -> cargarTablaIngresos());
+        vista.getTablaIngresos().getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                cargarTablaCargosSeleccionado();
+            }
+        });
+        vista.getTablaCargos().getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                sincronizarFormularioConCargoSeleccionado();
+            }
+        });
+        vista.getBtnAgregarCargo().addActionListener(e -> agregarCargo());
+        vista.getBtnActualizarCargo().addActionListener(e -> actualizarCargo());
+        vista.getBtnEliminarCargo().addActionListener(e -> eliminarCargo());
+        vista.getBtnMarcarPagada().addActionListener(e -> marcarCuentaPagada());
+        vista.getBtnDarAlta().addActionListener(e -> darDeAlta());
+
+        // Pestaña 3
+        vista.getBtnGuardarPaciente().addActionListener(e -> guardarPaciente());
+    }
+
     private String leerTextoSinMascara(JFormattedTextField field) {
         if (field.getText() == null) return "";
         return field.getText().replace("_", "").trim();
@@ -412,6 +446,37 @@ public class HospitalController {
         } catch (SQLException ex) {
             vista.mostrarMensaje("No se pudieron cargar los catálogos:\n" + ex.getMessage(),
                     "Error de base de datos", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void sincronizarFormularioConCargoSeleccionado() {
+        int row = vista.getTablaCargos().getSelectedRow();
+        if (row < 0) return;
+
+        String conceptoNombre = String.valueOf(vista.getModeloCargos().getValueAt(row, 1));
+        String cantidad = String.valueOf(vista.getModeloCargos().getValueAt(row, 2));
+
+        for (String label : conceptosMap.keySet()) {
+            if (label.startsWith(conceptoNombre + " [")) {
+                vista.getCbConcepto().setSelectedItem(label);
+                break;
+            }
+        }
+        vista.getTxtCantidad().setText(cantidad);
+    }
+
+    private void marcarCuentaPagada() {
+        Integer ingresoId = getSelectedIngresoId();
+        if (ingresoId == null) return;
+
+        try {
+            dao.marcarCuentaPagada(ingresoId);
+            cargarTablaIngresos();
+            vista.mostrarMensaje("La cuenta del ingreso #" + ingresoId + " se marcó como Pagada.",
+                    "Cuenta pagada", JOptionPane.INFORMATION_MESSAGE);
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudo actualizar la cuenta:\n" + ex.getMessage(),
+                    "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
