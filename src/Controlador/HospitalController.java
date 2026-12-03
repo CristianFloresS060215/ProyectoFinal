@@ -334,4 +334,28 @@ public class HospitalController {
         }
         return Integer.parseInt(vista.getModeloCargos().getValueAt(row, 0).toString());
     }
+
+    private void eliminarCargo() {
+        Integer cargoId = getSelectedCargoId();
+        if (cargoId == null) return;
+
+        int resp = JOptionPane.showConfirmDialog(vista,
+                "¿Eliminar el cargo #" + cargoId + "?",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+        if (resp != JOptionPane.YES_OPTION) return;
+
+        try {
+            dao.eliminarCargo(cargoId);
+            int filaIngreso = vista.getTablaIngresos().getSelectedRow();
+            cargarTablaIngresos();
+            if (filaIngreso >= 0 && filaIngreso < vista.getTablaIngresos().getRowCount()) {
+                vista.getTablaIngresos().setRowSelectionInterval(filaIngreso, filaIngreso);
+            }
+            vista.mostrarMensaje("Cargo #" + cargoId + " eliminado.",
+                    "Cargo eliminado", JOptionPane.INFORMATION_MESSAGE);
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudo eliminar el cargo:\n" + ex.getMessage(),
+                    "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
+        }
+    }
 }
