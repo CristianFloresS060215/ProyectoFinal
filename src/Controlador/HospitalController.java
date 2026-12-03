@@ -278,4 +278,21 @@ public class HospitalController {
             return null;
         }
     }
+
+    private void cargarTablaCargosSeleccionado() {
+        vista.getModeloCargos().setRowCount(0);
+        int row = vista.getTablaIngresos().getSelectedRow();
+        if (row < 0) return;
+
+        int ingresoId = Integer.parseInt(vista.getModeloIngresos().getValueAt(row, 0).toString());
+        try {
+            List<Object[]> cargos = dao.listarCargosPorIngreso(ingresoId);
+            for (Object[] cargo : cargos) {
+                vista.getModeloCargos().addRow(cargo);
+            }
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudieron cargar los cargos del ingreso #" + ingresoId + ":\n" + ex.getMessage(),
+                    "Error al consultar", JOptionPane.ERROR_MESSAGE);
+        }
+    }
 }
