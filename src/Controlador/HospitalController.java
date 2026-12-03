@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class HospitalController {
@@ -192,4 +193,20 @@ public class HospitalController {
             vista.getCbHabitacion().setEnabled(true);
         }
     }
+
+    public void cargarTablaIngresos() {
+        vista.getModeloIngresos().setRowCount(0);
+        vista.getModeloCargos().setRowCount(0);
+        String filtro = (String) vista.getCbFiltroEstado().getSelectedItem();
+        try {
+            List<Object[]> filas = dao.listarIngresos(filtro);
+            for (Object[] fila : filas) {
+                vista.getModeloIngresos().addRow(fila);
+            }
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudieron cargar los ingresos:\n" + ex.getMessage(),
+                    "Error al consultar", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
 }
