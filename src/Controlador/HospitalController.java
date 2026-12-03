@@ -17,6 +17,7 @@ public class HospitalController {
 
     private Map<String, Integer> pacientesMap = new HashMap<>();
     private Map<String, Integer> empleadosMap = new HashMap<>();
+    private Map<String, Integer> conceptosMap = new HashMap<>();
 
     public HospitalController(VistaMain vista, ModeloMain dao) {
         this.vista = vista;
@@ -261,6 +262,20 @@ public class HospitalController {
         } catch (SQLException ex) {
             vista.mostrarMensaje("No se pudo agregar el cargo:\n" + ex.getMessage(),
                     "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private BigDecimal leerCantidadValida() {
+        try {
+            BigDecimal cantidad = new BigDecimal(vista.getTxtCantidad().getText().trim().replace(',', '.'));
+            if (cantidad.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new NumberFormatException();
+            }
+            return cantidad;
+        } catch (NumberFormatException ex) {
+            vista.mostrarMensaje("La cantidad debe ser un número mayor a 0.",
+                    "Dato inválido", JOptionPane.WARNING_MESSAGE);
+            return null;
         }
     }
 }
