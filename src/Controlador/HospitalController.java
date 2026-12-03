@@ -95,6 +95,7 @@ public class HospitalController {
             vista.getTxtDirCalle().setValue(null);
             vista.getTxtDirCalle().setText("");
             vista.getTxtDirCp().setValue(null);
+            cargarCatalogos();
         } catch (SQLException ex) {
             vista.mostrarMensaje("No se pudo guardar el paciente:\n" + ex.getMessage(),
                     "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
@@ -356,6 +357,61 @@ public class HospitalController {
         } catch (SQLException ex) {
             vista.mostrarMensaje("No se pudo eliminar el cargo:\n" + ex.getMessage(),
                     "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    public void cargarCatalogos() {
+        String prevPac = (String) vista.getCbPaciente().getSelectedItem();
+        String prevEmp = (String) vista.getCbEmpleado().getSelectedItem();
+        String prevHab = (String) vista.getCbHabitacion().getSelectedItem();
+        String prevCon = (String) vista.getCbConcepto().getSelectedItem();
+
+        try {
+            pacientesMap = dao.obtenerPacientes();
+            DefaultComboBoxModel<String> pacModel = new DefaultComboBoxModel<>();
+            for (String label : pacientesMap.keySet()) {
+                pacModel.addElement(label);
+            }
+            vista.getCbPaciente().setModel(pacModel);
+            if (prevPac != null && pacientesMap.containsKey(prevPac)) {
+                vista.getCbPaciente().setSelectedItem(prevPac);
+            }
+
+            empleadosMap = dao.obtenerEmpleados();
+            DefaultComboBoxModel<String> empModel = new DefaultComboBoxModel<>();
+            empModel.addElement("(Sin asignar)");
+            for (String label : empleadosMap.keySet()) {
+                empModel.addElement(label);
+            }
+            vista.getCbEmpleado().setModel(empModel);
+            if (prevEmp != null) {
+                vista.getCbEmpleado().setSelectedItem(prevEmp);
+            }
+
+            DefaultComboBoxModel<String> habModel = new DefaultComboBoxModel<>();
+            habModel.addElement("(No asignar habitación)");
+            for (String hab : dao.obtenerHabitaciones()) {
+                habModel.addElement(hab);
+            }
+            vista.getCbHabitacion().setModel(habModel);
+            if (prevHab != null) {
+                vista.getCbHabitacion().setSelectedItem(prevHab);
+            }
+
+            conceptosMap = dao.obtenerConceptos();
+            DefaultComboBoxModel<String> conModel = new DefaultComboBoxModel<>();
+            for (String label : conceptosMap.keySet()) {
+                conModel.addElement(label);
+            }
+            vista.getCbConcepto().setModel(conModel);
+            if (prevCon != null && conceptosMap.containsKey(prevCon)) {
+                vista.getCbConcepto().setSelectedItem(prevCon);
+            }
+
+            actualizarEstadoComboHabitacion();
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudieron cargar los catálogos:\n" + ex.getMessage(),
+                    "Error de base de datos", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
