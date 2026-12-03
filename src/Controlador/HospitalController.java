@@ -209,4 +209,27 @@ public class HospitalController {
         }
     }
 
+    private void darDeAlta() {
+        Integer ingresoId = getSelectedIngresoId();
+        if (ingresoId == null) return;
+
+        try {
+            dao.darDeAlta(ingresoId);
+            cargarTablaIngresos();
+            vista.mostrarMensaje("El ingreso #" + ingresoId + " se marcó como Finalizado.",
+                    "Alta registrada", JOptionPane.INFORMATION_MESSAGE);
+        } catch (SQLException ex) {
+            vista.mostrarMensaje("No se pudo dar de alta:\n" + ex.getMessage(),
+                    "Error en PostgreSQL", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private Integer getSelectedIngresoId() {
+        int row = vista.getTablaIngresos().getSelectedRow();
+        if (row < 0) {
+            vista.mostrarMensaje("Selecciona un ingreso de la tabla.", "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        return Integer.parseInt(vista.getModeloIngresos().getValueAt(row, 0).toString());
+    }
 }
